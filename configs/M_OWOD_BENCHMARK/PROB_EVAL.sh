@@ -23,9 +23,7 @@ run_stage() {
     "$@"
 }
 
-# ----------------
-# Task 1
-# ----------------
+
 run_stage "${BASE_EXP_DIR}/t1" \
   --PREV_INTRODUCED_CLS 0 --CUR_INTRODUCED_CLS 20 \
   --eval_checkpoint "/mnt/data/kky/output/PROB/exps/PROB/MOWODB/t1.pth" 

@@ -17,9 +17,12 @@ IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.bmp', '.webp'}
 
 
 def _load_checkpoint_args(checkpoint_path, device):
-    checkpoint = torch.load(checkpoint_path, map_location='cpu')
+    checkpoint = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
     parser_defaults = vars(get_args_parser().parse_args([]))
     saved_args = checkpoint.get('args', {}) or {}
+    # 如果是 Namespace，就转成 dict
+    if isinstance(saved_args, argparse.Namespace):
+        saved_args = vars(saved_args)
     parser_defaults.update(saved_args)
     parser_defaults['device'] = device
     return checkpoint, argparse.Namespace(**parser_defaults)
@@ -230,11 +233,11 @@ def _draw_detections(image: Image.Image, detections):
         else:
             label_y = min(max(0.0, y1 + 2.0), max(0.0, float(height - label_h)))
 
-        draw.rounded_rectangle(
-            [label_x, label_y, label_x + label_w, label_y + label_h],
-            radius=max(2, base_font_size // 5),
-            fill=tag_bg,
-        )
+        # draw.rounded_rectangle(
+        #     [label_x, label_y, label_x + label_w, label_y + label_h],
+        #     radius=max(2, base_font_size // 5),
+        #     fill=tag_bg,
+        # )
         draw.text(
             (label_x + pad_x, label_y + pad_y),
             text,
@@ -253,8 +256,8 @@ def _split_detection_views(filtered_detections, all_detections_class_agnostic):
 
 
 def _build_payload(
-    image_path,
-    image_size,
+    image_path,              # 图像文件路径
+    image_size,              # 图像尺寸 [宽度, 高度]
     args,
     model_args,
     source_item,
@@ -400,19 +403,22 @@ if __name__ == '__main__':
     parser.add_argument('--device', default='cuda', type=str)
     parser.add_argument('--model_type', default='uod', type=str)
     parser.add_argument('--known_score_threshold', default=0.35, type=float)
-    parser.add_argument('--unknown_score_threshold', default=0.20, type=float)
-    parser.add_argument('--nms_iou_threshold', default=0.5, type=float)
+    parser.add_argument('--unknown_score_threshold', default=0.2, type=float)
+    parser.add_argument('--nms_iou_threshold', default=0.7, type=float)
     parser.add_argument('--min_box_area_ratio', default=0.002, type=float)
     parser.add_argument('--min_box_side_ratio', default=0.03, type=float)
     parser.add_argument('--max_box_aspect_ratio', default=5.0, type=float)
     parser.add_argument('--unknown_score_scale', default=1.0, type=float)
     parser.add_argument('--use_test_set', action='store_true', help='run inference on the configured test split instead of --input')
-    parser.add_argument('--data_root', default=None, type=str, help='optional override for checkpoint data_root when using --use_test_set')
     parser.add_argument('--dataset', default=None, type=str, help='optional override for checkpoint dataset when using --use_test_set')
     parser.add_argument('--test_set', default=None, type=str, help='optional override for checkpoint test_set when using --use_test_set')
     parser.add_argument('--every_n', default=1, type=int, help='when using --use_test_set, run inference on every N-th test image')
     parser.add_argument('--start_index', default=0, type=int, help='starting test-set index used together with --use_test_set')
     parser.add_argument('--max_images', default=0, type=int, help='optional cap on the number of sampled test-set images; 0 means no cap')
+    parser.add_argument('--data_root', default='/mnt/data/kky/datasets/owdetr/data/OWOD', type=str)
+    parser.add_argument('--num_classes', default=81, type=int, help='number of classes')
+    parser.add_argument('--PREV_INTRODUCED_CLS', default=0, type=int, help='number of previously introduced classes')
+    parser.add_argument('--CUR_INTRODUCED_CLS', default=20, type=int, help='number of currently introduced classes')
     parsed_args = parser.parse_args()
     if not parsed_args.use_test_set and not parsed_args.input:
         parser.error('--input is required unless --use_test_set is enabled')
